@@ -12,7 +12,7 @@ from .config import DevelopmentConfig, TestingConfig
 from .live import publish_update, socketio
 from .models import db
 from .routes import api
-from . import incident_routes, surveillance_routes
+from . import compliance_routes, incident_routes, report_routes, surveillance_routes
 from .seed import seed_command
 from .services.access_service import now_utc
 from .services.alarm_service import evaluate_open_doors

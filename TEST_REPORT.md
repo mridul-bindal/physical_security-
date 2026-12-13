@@ -112,3 +112,59 @@ The Phase 2 Chromium regression also passed against the Phase 3 production previ
 ### Physical webcam verification
 
 **BLOCKED.** Windows detected the HP HD Camera. The 128.6 MB CPU PyTorch wheel stalled and the install was stopped. Real webcam frames, YOLO confidence and latency, and real surveillance evidence capture remain unverified. The simulated workflow exercised the crossing and occupancy rules with explicitly synthetic detections.
+
+## Phase 4 — Final delivery verification
+
+| Verification | Executed result |
+| --- | --- |
+| `python -m pytest -q backend/tests` | **75 passed in 81.05s** |
+| `npm.cmd --prefix frontend test` | **3 passed, 0 failed** |
+| `npm.cmd --prefix frontend run build` | **Passed in 3.42s**. JS 88.65 kB gzipped, CSS 3.90 kB gzipped. |
+| Chromium delivery and regression | **3 workflows passed** against the production preview |
+| SQLite migration and evidence preservation | **Passed**. The verifier ran the GitHub Phase 3 commit against a database copy, created an incident and evidence file, then compared all 12 original schemas and rows and the evidence bytes after Phase 4 initialization. Only the inspection and maintenance tables were added. |
+
+The total is 78 automated unit and API tests. It includes the 57 existing tests, 17 new Phase 4 Python cases, and four additional Python cases from the Phase 3 coverage audit. Browser workflows are tracked separately.
+
+### Required Phase 4 acceptance scenarios
+
+| ID | Passed verification |
+| --- | --- |
+| P4-T01 | Parse an attachment as a ReportLab PDF and check identifying details and unique IDs |
+| P4-T02 | Confirm incident ID, title, zone and severity match persisted fields |
+| P4-T03 | Confirm parsed timeline observations appear in chronological order |
+| P4-T04 | Confirm a preliminary classification and pending resolution |
+| P4-T05 | Generate and parse a PDF with a missing JPEG evidence file |
+| P4-T06 | Confirm daily counts, percentage, durations, findings, ticket actions and equipment snapshot |
+| P4-T07 | Confirm zero attempts and an unavailable denial rate and historical availability |
+| P4-T08 | Confirm likelihood 4 × impact 5 yields score 20, critical |
+| P4-T09 | Reject likelihood 6 and a boolean risk value |
+| P4-T10 | Confirm a finding and its assigned details are stored |
+| P4-T11 | Complete a corrective action and verify the audit and dashboard update |
+| P4-T12 | Verify equipment link, lifecycle, required resolution notes and ticket audit |
+| P4-T13 | Reject unauthenticated report downloads and auditor mutations |
+| P4-T14 | Confirm simulated evidence labeling and independently recompute its SHA-256 |
+| P4-T15 | Parse a multi-page report, including its final note and numbered pages |
+| P4-T16 | Confirm all incident status transitions appear in audit details and case timeline |
+| P4-T17 | Restart the application and read both new record types from SQLite |
+| P4-T18 | Rerun all 57 existing automated checks and both earlier Chromium workflows |
+| P4-T19 | Build the Vite production bundle successfully |
+| P4-T20 | Run the documented Windows installer and default launcher against isolated data |
+
+### Phase 3 coverage audit
+
+| Requested items | Coverage |
+| --- | --- |
+| 1–5 | Phase 3 escalation, repeated-denial associations, idempotence, time-window exclusion and cross-zone exclusion |
+| 6–9 | Existing one-grant/two-crossing and two-grant/two-crossing checks. Added one-grant/one-crossing and repeated frames with the same track. |
+| 10–13 | Existing sustained restricted occupancy and model-unavailable checks. Added brief occupancy and an injected failed camera read that exercises the real warning and release logic. |
+| 14–17 | Phase 3 evidence collection, verification, tampering and traversal tests. P4-T14 independently recomputes the saved hash. |
+| 18–23 | P4-T16 verifies acknowledgment is recorded in the timeline. Existing Phase 3 tests cover valid transitions, mandatory findings, invalid transitions, auditor restrictions, resolution and closure. |
+| 24–25 | Phase 3 simulation response and timeline ordering, plus the parsed PDF source label in P4-T14 |
+
+### Browser and security review
+
+The delivery browser run verified separate officer and administrator sessions, floor-plan selection, a granted request and three denials, live alarm and incident updates, chronological links, verified evidence, assignment, notes, required findings, resolution and administrator closure. Both PDFs downloaded as PDF files. The browser also created a critical inspection finding, linked it to a maintenance ticket, and resolved the ticket. Actual captures are in [docs/screenshots](docs/screenshots/).
+
+The review exercised report authorization, auditor write restrictions, CSRF checks, local CORS, evidence traversal, duplicate prevention, invalid transitions, dashboard data sources, and navigation. Risk and due-date values are validated on the backend, and queries use SQLAlchemy-bound values. Demo passwords are labeled for local development and are hashed in SQLite. Local databases, evidence, YOLO weights, the virtual environment, dependencies and generated bundles are ignored by Git.
+
+Live YOLO inference and real webcam evidence capture remain **UNVERIFIED**. The camera read-failure test injects a device failure to verify the warning path.

@@ -268,3 +268,64 @@ def test_p3_25_camera_unavailable_leaves_core_working(environment, operator, tmp
     assert attempt(operator)["decision"] == "GRANTED"
     with app.app_context():
         assert db.session.execute(text("PRAGMA foreign_keys")).scalar() == 1
+
+
+def test_one_grant_and_one_distinct_crossing_are_permitted(environment, operator):
+    from backend.services.surveillance_service import CrossingMonitor, box, evaluate
+
+    attempt(operator)
+    with environment[0].app_context():
+        now = environment[1].value.replace(tzinfo=None)
+        monitor = CrossingMonitor()
+        samples = [(now, [box(.37, .5)]), (now + timedelta(seconds=1), [box(.60, .5)])]
+        assert evaluate(monitor, 1, samples, "SIMULATED") == []
+        assert len(monitor.crossings) == 1
+
+
+def test_repeated_frames_of_same_track_count_one_crossing(environment):
+    from backend.services.surveillance_service import CrossingMonitor, box
+
+    now = environment[1].value.replace(tzinfo=None)
+    monitor = CrossingMonitor()
+    for index, position in enumerate((.37, .60, .61, .38, .60, .62)):
+        monitor.observe(now + timedelta(milliseconds=250 * index), [box(position, .5)])
+    assert monitor.next_id == 1
+    assert len(monitor.crossings) == 1
+
+
+def test_brief_restricted_occupancy_does_not_alert(environment):
+    from backend.services.surveillance_service import CrossingMonitor, box, evaluate
+
+    with environment[0].app_context():
+        db.session.get(SecurityZone, 2).security_level = 3
+        db.session.commit()
+        now = environment[1].value.replace(tzinfo=None)
+        samples = [(now, [box(.65, .5)]), (now + timedelta(seconds=2), [box(.65, .5)]),
+                   (now + timedelta(seconds=3), [])]
+        assert evaluate(CrossingMonitor(), 2, samples, "SIMULATED") == []
+
+
+def test_camera_read_failure_warns_and_releases_device(environment, operator, tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    app = environment[0]
+    placeholder = tmp_path / "injected-camera-test.pt"
+    placeholder.touch()
+    app.config["YOLO_MODEL_PATH"] = placeholder
+    events = []
+
+    def read():
+        events.append("read")
+        return False, None
+
+    device = SimpleNamespace(isOpened=lambda: True, read=read, release=lambda: events.append("release"))
+    monkeypatch.setitem(sys.modules, "cv2", SimpleNamespace(VideoCapture=lambda index: device))
+    monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=lambda *_args, **_kwargs: None))
+    assert write(operator, "/surveillance/start", {"door_id": 1}).status_code == 202
+    camera = app.extensions["camera"]
+    camera.thread.join(timeout=5)
+    assert not camera.thread.is_alive()
+    assert events == ["read", "read", "read", "release"]
+    assert "stopped delivering" in camera.status()["message"]
+    assert operator[0].get("/api/alarms?alarm_type=CAMERA_UNAVAILABLE").json["total"] == 1

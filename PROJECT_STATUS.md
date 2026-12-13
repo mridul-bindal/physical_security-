@@ -31,4 +31,11 @@ The 27 Phase 1 checks, two Phase 2 backend tests, three frontend tests, and Chro
 
 All 32 prior automated tests and 25 new Phase 3 scenarios passed. Both Chromium workflows and the production build passed. The provided material did not include the referenced original Phase 3 test list. See [TEST_REPORT.md](TEST_REPORT.md) for coverage and [README.md](README.md) for the optional webcam setup.
 
-Phase 4 requires approval.
+## Phase 4 — Reporting, compliance support, and final delivery
+
+- ReportLab exports preliminary and final incident reports and facility-local daily operations PDFs. pypdf acceptance tests read their actual content.
+- Operators can record zone inspections, calculate risk, track corrective actions, and manage linked vendor maintenance tickets. The dashboard shows response durations, current equipment availability, critical incidents, and outstanding work.
+- Verification includes 75 backend tests, three frontend tests, the delivery workflow plus both prior Chromium regressions, and the production build. The migration check preserved 12 populated Phase 3 tables and an evidence file.
+- The [architecture](docs/ARCHITECTURE.md), [capability alignment](docs/JD_ALIGNMENT.md), [two-minute walkthrough](docs/DEMO_SCRIPT.md), and [screenshots](docs/screenshots/) are ready for review.
+
+This completes the four-phase local prototype. Live YOLO inference and real webcam evidence capture remain unverified. See the [test report](TEST_REPORT.md) for acceptance results and the Phase 3 coverage audit.

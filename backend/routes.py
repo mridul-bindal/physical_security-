@@ -310,7 +310,7 @@ def door_simulation(record_id):
     return serialize(door)
 
 
-def paginate(model, timestamp, filters):
+def paginate(model, timestamp, filters, *, dump=serialize):
     parsers = {"page": positive_query, "per_page": positive_query,
                "from": utc_datetime, "until": utc_datetime, **filters}
     values = {}
@@ -337,7 +337,7 @@ def paginate(model, timestamp, filters):
     result = query.order_by(timestamp.desc(), model.id.desc()).paginate(
         page=page, per_page=size, error_out=False
     )
-    return {"items": [serialize(row) for row in result.items], "page": page,
+    return {"items": [dump(row) for row in result.items], "page": page,
             "per_page": size, "total": result.total, "pages": result.pages}
 
 

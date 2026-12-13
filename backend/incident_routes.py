@@ -72,6 +72,7 @@ def update_incident(record_id):
         if not operator.is_active or operator.role not in (ADMIN, SECURITY):
             abort(400, "Assignee must be an active security officer or administrator")
     timestamp = now_utc()
+    previous_status = incident.status
     for field, value in data.items():
         previous = getattr(incident, field)
         if value != previous:
@@ -81,7 +82,10 @@ def update_incident(record_id):
     if incident.status in ("RESOLVED", "CLOSED") and not (incident.root_cause and incident.corrective_actions):
         abort(409, "Resolution requires a root cause and corrective actions")
     incident.updated_at = timestamp
-    audit("INCIDENT_UPDATE", incident, {"fields": sorted(data)})
+    audit_details = {"fields": sorted(data)}
+    if incident.status != previous_status:
+        audit_details.update(previous_status=previous_status, status=incident.status)
+    audit("INCIDENT_UPDATE", incident, audit_details)
     db.session.commit()
     publish_update()
     return incident_json(incident)

@@ -2,6 +2,34 @@
 
 DataGuard is a local security operations dashboard for simulated facility access control. The React console uses the Flask backend to evaluate permissions and monitor access events, doors, and alarms. SQLite stores the decisions and operator activity.
 
+## Project overview
+
+Security staff need to turn door and credential signals into reviewable incidents while keeping evidence, corrective actions, and management updates together. DataGuard demonstrates that workflow with simulated readers and doors, live monitoring, incident investigation, PDF reports, facility inspections, and maintenance tickets.
+
+```mermaid
+flowchart LR
+    Browser["React console"] <-->|"REST and Socket.IO"| API["Flask"]
+    API --> Data[("SQLite")]
+    API --> Evidence["SHA-256 evidence"]
+    API --> Reports["ReportLab PDFs"]
+    CV["Optional OpenCV and YOLOv8n"] --> API
+```
+
+The stack includes React, Vite, Flask, SQLAlchemy, SQLite, Flask-SocketIO, ReportLab, pytest, pypdf, and Playwright/Chromium. OpenCV and YOLOv8n are optional. See the [architecture and security design](docs/ARCHITECTURE.md), [capability alignment](docs/JD_ALIGNMENT.md), and [two-minute demonstration script](docs/DEMO_SCRIPT.md).
+
+## Reporting, inspections, and maintenance
+
+- Download an incident report from case detail. Open investigations produce preliminary PDFs. Resolved and closed cases produce final reports with recorded timings, findings, source labels, and evidence integrity.
+- Open **Reports**, pick a facility-local date, and download the daily PDF. A day without attempts has no denial rate. Equipment availability is a current snapshot. Historical dates show that availability was unmeasured.
+- Open **Inspections** to score a zone finding. Likelihood and impact range from 1 to 5. Their product is low for 1–4, moderate for 5–9, high for 10–14, and critical for 15–25. The inspection criteria are illustrative.
+- Open **Maintenance** to link a vendor ticket to a camera location, door sensor, physical barrier zone, or finding. Move it through Open, Assigned, In Progress, and Resolved. Resolution requires notes. The workflow tracks vendor coordination internally.
+
+## Screenshots
+
+![Operations dashboard and facility floor plan](docs/screenshots/operations-dashboard.png)
+
+[Incident investigation](docs/screenshots/incident-investigation.png) · [Inspection risk matrix](docs/screenshots/inspection-risk-matrix.png) · [Daily reports page](docs/screenshots/daily-reports.png)
+
 ## Incident investigation
 
 1. Sign in as `security`, open **Access simulator**, and present the revoked demo credential `CARD-008` at a closed, operational door. The denial raises an alarm and opens an incident. Three matching denials at one door also qualify. Forced-open, held-open, potential-tailgating, and restricted-occupancy alarms can open incidents. Equipment warnings stay in the alarm center.
@@ -48,7 +76,17 @@ git --version
 
 Open <http://localhost:5173> and sign in with a local demo account. The launcher starts Vite and Flask together. Press Ctrl+C to stop them. Use `.\start.ps1 -BackendOnly` for the backend by itself.
 
-If Windows launches a Store alias, pass the path to an installed interpreter to `setup.ps1 -Python`. If script execution is blocked locally, run these commands directly.
+If Windows launches a Store alias, pass the path to an installed interpreter to `setup.ps1 -Python`. If script execution is blocked locally, use the process-scoped commands below.
+
+```powershell
+# Use the installed Python path if the Windows alias is unavailable.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -Python "C:\Users\HP\AppData\Local\Python\pythoncore-3.15-64\python.exe"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+The policy override applies only to each launched PowerShell process. From a shell that already permits local scripts, use the direct `.\setup.ps1` and `.\start.ps1` commands shown above.
+
+To run the backend and frontend manually:
 
 ```powershell
 python -m venv .venv
@@ -96,6 +134,8 @@ npm.cmd --prefix frontend run test:e2e
 
 For the incident browser suite, point both the launcher shell and the test shell to the same new `DATAGUARD_EVIDENCE_DIRECTORY`, then run `npm.cmd --prefix frontend run test:incidents` against the isolated database. This suite modifies its own evidence file to verify integrity detection. Set `DATAGUARD_YOLO_MODEL` to a missing file for the unavailable-model scenario.
 
+Run `npm.cmd --prefix frontend run test:delivery` against a fresh seeded database for the Phase 4 workflow. Optionally set `DATAGUARD_SCREENSHOTS` to an output directory before running it. The final verification passed 75 Python tests, three Node tests, three Chromium workflows, and the Vite production build. The [test report](TEST_REPORT.md) includes the acceptance mapping and actual results.
+
 ```powershell
 Invoke-RestMethod http://127.0.0.1:5000/api/health
 .\.venv\Scripts\python.exe -m pytest backend\tests
@@ -138,6 +178,9 @@ Use `POST /api/doors/{id}/simulate` with a `status` of `OPEN`, `CLOSED`, `FORCED
 | GET `/api/auth/me`, POST `/api/auth/logout` | Signed-in operator |
 | GET `/api/employees`, `/api/zones`, `/api/doors`, `/api/permissions` | All roles |
 | GET `/api/dashboard/overview` | All roles |
+| GET `/api/reports/daily`, GET `/api/incidents/{id}/report` | All roles |
+| GET `/api/inspections`, GET `/api/maintenance` | All roles |
+| POST and PATCH `/api/inspections`, `/api/maintenance` | Admin or security officer |
 | GET `/api/incidents`, `/api/incidents/assignees`, incident details and evidence verification/download | All roles |
 | PATCH an incident, POST incident notes or evidence collection | Admin or security officer |
 | GET surveillance status and POST surveillance start, stop, or simulation | Admin or security officer |
@@ -150,3 +193,9 @@ Use `POST /api/doors/{id}/simulate` with a `status` of `OPEN`, `CLOSED`, `FORCED
 Send the session cookie and `X-CSRF-Token` on writes, including login. Login rotates the token. Credentialed CORS allows `http://localhost:5173`. Use `localhost` for both frontend and backend hostnames when working through a browser.
 
 Events support `door_id`, `zone_id`, `employee_id`, `decision`, and `reason`. Alarms support `door_id`, `zone_id`, `status`, `severity`, and `alarm_type`. Audit logs support `operator_id` and `action`. All three support UTC or offset-aware `from` and `until` timestamps, `page`, and `per_page` (maximum 100).
+
+## Limits and future hardware integration
+
+This is a local educational prototype. Reader and door signals are simulated, the inspection criteria are illustrative, and vendor tickets do not contact vendors. Historical equipment uptime and external device telemetry are unavailable. Live webcam inference and actual surveillance evidence capture remain unverified.
+
+Future hardware work can add authenticated badge-reader and door-sensor adapters, camera placement calibration, and timestamped device health measurements. The access engine, event history, and incident workflow already accept the corresponding operational concepts.

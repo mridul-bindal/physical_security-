@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Fingerprint, ShieldAlert } from 'lucide-react'
 import { collectionUrl, request } from './api'
 import { displayTime, human } from './domain'
+import { PdfButton } from './Reports'
 
 const flow = ['OPEN', 'ACKNOWLEDGED', 'INVESTIGATING', 'RESOLVED', 'CLOSED']
 const severityTone = { CRITICAL: 'critical', HIGH: 'warning', WARNING: 'warning' }
@@ -136,7 +137,7 @@ function IncidentDetail({ id, close, revision, run, canControl, onExpired, assig
     {error && <p className="notice" role="alert">{error}</p>}
     {item ? <>
       <section className="panel">
-        <header className="panel-head"><div><h2>#{id} · {item.title}</h2><p data-testid="incident-status">{human(item.status)}</p></div><Severity value={item.severity} /></header>
+        <header className="panel-head"><div><h2>#{id} · {item.title}</h2><p data-testid="incident-status">{human(item.status)}</p></div><div className="button-row"><Severity value={item.severity} /><PdfButton path={`${base}/report`}>Download Incident Report</PdfButton></div></header>
         {canControl && next && <div className="incident-section">
           <form className="incident-controls" onSubmit={event => {
             event.preventDefault()

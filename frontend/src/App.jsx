@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowRight, Bell, Camera, DoorClosed, FileClock, LayoutDashboard, LogOut,
-  Radio, ScanLine, ShieldAlert, ShieldCheck, ShieldX,
+  Activity, ArrowRight, Bell, Camera, ClipboardCheck, DoorClosed, FileClock, FileText, LayoutDashboard, LogOut,
+  Radio, ScanLine, ShieldAlert, ShieldCheck, ShieldX, Wrench,
 } from 'lucide-react'
 import { request, signIn } from './api'
 import { canAudit, canOperate, displayTime, human } from './domain'
@@ -11,6 +11,8 @@ import { Simulator } from './Simulator'
 import { useOperations } from './useOperations'
 import { Incidents } from './Incidents'
 import { Surveillance } from './Surveillance'
+import { Compliance } from './Compliance'
+import { Reports } from './Reports'
 
 const views = {
   overview: ['Operations overview', 'Facility access, door status, and active alarms', LayoutDashboard],
@@ -19,6 +21,9 @@ const views = {
   incidents: ['Incidents', 'Investigate correlated security activity', ShieldAlert],
   simulator: ['Access simulator', 'Test facility access rules and door states', ScanLine],
   surveillance: ['Surveillance', 'Monitor and simulate person crossings', Camera],
+  reports: ['Reports', 'Download facility-local management reports', FileText],
+  inspections: ['Inspections', 'Assess zone risks and track corrective actions', ClipboardCheck],
+  maintenance: ['Maintenance', 'Coordinate equipment and corrective-action tickets', Wrench],
   audit: ['Audit log', 'Review operator actions recorded by DataGuard', FileClock],
 }
 
@@ -67,6 +72,25 @@ function Metrics({ summary }) {
     const Icon = metricIcon[index]
     return <article className="metric panel" key={label} aria-label={label}><div><p>{label}</p><strong>{value}</strong><small>{caption}</small></div><span className={`metric-icon ${tone}`}><Icon size={20} /></span></article>
   })}</section>
+}
+
+function Management({ data }) {
+  const metrics = data.management
+  const duration = value => value == null ? 'Not measured' : `${(value / 60).toFixed(1)} min`
+  const equipment = metrics.equipment
+  const camera = equipment.camera_status === 'STOPPED' ? 'Not measured' : human(equipment.camera_status)
+  const fields = [
+    ['Critical incidents', metrics.critical_incidents],
+    ['Mean time to acknowledge', duration(metrics.mean_ack_seconds)],
+    ['Mean time to resolve', duration(metrics.mean_resolution_seconds)],
+    ['Equipment availability', `Doors ${equipment.doors_online}/${equipment.doors_total} · Webcam: ${camera}`],
+    ['Outstanding findings', metrics.outstanding_findings],
+    ['Overdue maintenance', metrics.overdue_tickets],
+  ]
+  return <section className="panel management" aria-labelledby="management-title">
+    <header className="panel-head"><h2 id="management-title">Management indicators</h2></header>
+    <dl>{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  </section>
 }
 
 function Dashboard({ auth, onExpired }) {
@@ -169,10 +193,13 @@ function Dashboard({ auth, onExpired }) {
           <header className="panel-head"><div><h2 id="events-title">Recent access events</h2><p>Latest credential decisions</p></div><a className="button" href="#events">View events <ArrowRight size={16} /></a></header>
           <EventsTable items={data.events} doors={data.doors} employees={data.employees} timeZone={data.summary.facility_timezone} />
         </section>
+        <Management data={data.summary} />
       </>}
       {data && current === 'simulator' && <Simulator key={initialDoor ?? 'default'} doors={data.doors} initialDoor={initialDoor} run={run} />}
       {data && current === 'incidents' && <Incidents data={data} revision={revision} run={run} canControl={manage} onExpired={onExpired} />}
       {data && current === 'surveillance' && <Surveillance doors={data.doors} run={run} onExpired={onExpired} />}
+      {data && current === 'reports' && <Reports summary={data.summary} />}
+      {data && ['inspections', 'maintenance'].includes(current) && <Compliance key={current} view={current} data={data} revision={revision} run={run} canControl={manage} onExpired={onExpired} />}
       {data && ['events', 'alarms', 'audit'].includes(current) && <Records key={current} view={current} data={data} revision={revision} onExpired={onExpired} onAcknowledge={manage ? acknowledge : null} pending={acknowledging} />}
     </main>
   </div>

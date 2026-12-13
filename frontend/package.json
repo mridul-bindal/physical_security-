@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:e2e": "node scripts/smoke.mjs",
-    "test:incidents": "node scripts/incidents.mjs"
+    "test:incidents": "node scripts/incidents.mjs",
+    "test:delivery": "node scripts/delivery.mjs"
   },
   "dependencies": {
     "lucide-react": "0.544.0",
