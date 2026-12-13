@@ -2,6 +2,36 @@
 
 DataGuard is a local security operations dashboard for simulated facility access control. The React console uses the Flask backend to evaluate permissions and monitor access events, doors, and alarms. SQLite stores the decisions and operator activity.
 
+## Incident investigation
+
+1. Sign in as `security`, open **Access simulator**, and present the revoked demo credential `CARD-008` at a closed, operational door. The denial raises an alarm and opens an incident. Three matching denials at one door also qualify. Forced-open, held-open, potential-tailgating, and restricted-occupancy alarms can open incidents. Equipment warnings stay in the alarm center.
+2. Open **Incidents** and filter by status, severity, zone, or assignee. Open a result to inspect the chronological timeline and the linked access-event and alarm IDs.
+3. Assign an operator and move the incident through **Open → Acknowledged → Investigating → Resolved → Closed**. Resolution requires a root cause and corrective actions. Add investigation notes as needed. Auditors can inspect cases and verify evidence. Closed incidents are read-only.
+4. Select **Collect event evidence** to save a structured JSON snapshot. The page displays its source and SHA-256 hash. **Verify integrity** re-reads the file and shows **Verified**, **Modified**, or **Unavailable**. Downloads require an operator session and pass an integrity check.
+
+The engine groups qualifying alarms by zone, door, trigger family, and credential or detection source where applicable. It reuses eligible incidents within the five-minute correlation window and keeps links to distinct alarms and matching events. Forced-open severity is critical. Held-open, credential, tailgating, and occupancy incidents are high severity. New tables are created on startup. Existing access, alarm, and operator records remain in place. Incident creation starts with new qualifying alarms.
+
+Evidence files live in `instance/evidence` by default. Keep this directory with its SQLite database when backing up or restoring the application. Set `DATAGUARD_EVIDENCE_DIRECTORY` to isolate evidence for a separate test database. JSON snapshots identify simulated, surveillance, or mixed sources. JPEG evidence captured by an active webcam is labeled as surveillance.
+
+## Optional webcam and YOLOv8n
+
+The core setup and **Deterministic simulation** mode work without a camera, model, or the optional AI packages. To enable live CPU inference on a compatible Windows Python installation, install CPU PyTorch and OpenCV/Ultralytics. If these wheel versions are unavailable for your Python, use a supported interpreter and matching CPU wheels.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu torchvision==0.29.2+cpu
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-vision.txt
+.\.venv\Scripts\python.exe -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+Move-Item -LiteralPath .\yolov8n.pt -Destination .\instance\yolov8n.pt
+```
+
+Use **Surveillance → Live webcam**, pick the door visible in the camera, and start the webcam. Select **Stop webcam** to end capture. While monitoring, the view shows normalized person boxes, confidence, recent distinct left-to-right crossings, count, and CPU inference latency. Position the camera so entrants travel across the center line from left to right. A potential-tailgating alarm requires multiple distinct crossings with more crossings than recent grants. Restricted-zone occupancy requires sustained detection in a level 3 or 4 zone without a recent grant. These are investigation signals from a single camera view.
+
+The server looks for `instance/yolov8n.pt` unless `DATAGUARD_YOLO_MODEL` is set. It records an equipment warning if the requested webcam or model is unavailable. The tested unavailable-model workflow leaves access control and investigation operational.
+
+Live webcam inference was unverified in the Phase 3 test environment. Windows recognized the camera, but the optional CPU PyTorch download stalled. The simulation and unavailable-model workflows passed.
+
+For deterministic testing, use **Surveillance → Deterministic simulation**. The crossing scenario processes two synthetic tracks. Grant one access at the selected door immediately before running it to exercise potential tailgating. The occupancy scenario uses a synthetic person remaining in view and raises an alarm only in a restricted zone. Simulation results are labeled and carry no measured confidence or inference latency.
+
 ## Windows PowerShell setup
 
 From the workspace root, verify the tools and run the setup script.
@@ -64,6 +94,8 @@ $env:DATAGUARD_DATABASE_PATH = Join-Path (Get-Location) ('instance\phase2-' + [g
 npm.cmd --prefix frontend run test:e2e
 ```
 
+For the incident browser suite, point both the launcher shell and the test shell to the same new `DATAGUARD_EVIDENCE_DIRECTORY`, then run `npm.cmd --prefix frontend run test:incidents` against the isolated database. This suite modifies its own evidence file to verify integrity detection. Set `DATAGUARD_YOLO_MODEL` to a missing file for the unavailable-model scenario.
+
 ```powershell
 Invoke-RestMethod http://127.0.0.1:5000/api/health
 .\.venv\Scripts\python.exe -m pytest backend\tests
@@ -106,6 +138,9 @@ Use `POST /api/doors/{id}/simulate` with a `status` of `OPEN`, `CLOSED`, `FORCED
 | GET `/api/auth/me`, POST `/api/auth/logout` | Signed-in operator |
 | GET `/api/employees`, `/api/zones`, `/api/doors`, `/api/permissions` | All roles |
 | GET `/api/dashboard/overview` | All roles |
+| GET `/api/incidents`, `/api/incidents/assignees`, incident details and evidence verification/download | All roles |
+| PATCH an incident, POST incident notes or evidence collection | Admin or security officer |
+| GET surveillance status and POST surveillance start, stop, or simulation | Admin or security officer |
 | GET `/api/credentials` | Admin |
 | POST and PATCH `/api/employees`, `/api/credentials`, `/api/zones`, `/api/permissions` | Admin. PATCH takes a record ID. |
 | POST `/api/access/simulate`, `/api/doors/{id}/simulate`, `/api/alarms/{id}/acknowledge` | Admin or security officer |

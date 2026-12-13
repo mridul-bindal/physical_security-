@@ -5,6 +5,7 @@ from sqlalchemy import func
 
 from .models import AccessEvent, Alarm, Door, db
 from .services.access_service import now_utc
+from .services.incident_service import counts as incident_counts
 
 
 def grouped(model, *columns, where=()):
@@ -40,5 +41,6 @@ def overview():
         "events_24h": {"granted": counts.get("GRANTED", 0), "denied": counts.get("DENIED", 0)},
         "doors": doors,
         "active_alarms": sum(count for _, _, count in alarm_counts),
+        "incident_counts": incident_counts(),
         "zone_activity": zones,
     }

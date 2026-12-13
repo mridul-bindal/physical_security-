@@ -12,9 +12,11 @@ from .config import DevelopmentConfig, TestingConfig
 from .live import publish_update, socketio
 from .models import db
 from .routes import api
+from . import incident_routes, surveillance_routes
 from .seed import seed_command
 from .services.access_service import now_utc
 from .services.alarm_service import evaluate_open_doors
+from .services.surveillance_service import Camera
 
 
 def sqlite_options(connection, _):
@@ -46,6 +48,7 @@ def create_app(config=None):
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
+    app.extensions["camera"] = Camera(app)
     CORS(app, resources={r"/api/.*": {"origins": [app.config["FRONTEND_ORIGIN"]]}},
          supports_credentials=True, allow_headers=["Content-Type", "X-CSRF-Token"])
     app.register_blueprint(api)
@@ -78,6 +81,7 @@ def main():
         socketio.run(app, host="127.0.0.1", port=5000, use_reloader=False,
                      allow_unsafe_werkzeug=True)
     finally:
+        app.extensions["camera"].stop()
         stop.set()
         if worker.is_alive():
             worker.join()

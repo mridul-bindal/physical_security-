@@ -3,6 +3,7 @@ from datetime import timedelta
 from flask import current_app
 
 from ..models import AccessEvent, Alarm, Door, db
+from .incident_service import correlate_access, correlate_alarm
 
 DOOR_ALARMS = {
     "FORCED_OPEN": ("DOOR_FORCED_OPEN", "CRITICAL", "The simulated door was forced open."),
@@ -11,15 +12,17 @@ DOOR_ALARMS = {
 }
 
 
-def emit(door, alarm_type, severity, description, timestamp, subject=""):
+def emit(door, alarm_type, severity, description, timestamp, subject="", related_events=(), source="SIMULATED"):
     key = f"{alarm_type}:{door.id}:{subject}"
     if Alarm.query.filter_by(active_key=key).first() is None:
-        db.session.add(Alarm(
+        alarm = Alarm(
             alarm_type=alarm_type, severity=severity, door_id=door.id, zone_id=door.zone_id,
             description=description, status="ACTIVE", created_at=timestamp, active_key=key,
-        ))
-        return True
-    return False
+        )
+        db.session.add(alarm)
+        incident = correlate_alarm(alarm, subject, related_events, source)
+        return alarm, incident
+    return None
 
 
 def evaluate_access(event, door, credential):
@@ -42,6 +45,7 @@ def evaluate_access(event, door, credential):
             emit(door, "REPEATED_ACCESS_DENIAL", "HIGH",
                  "The same credential was denied repeatedly at this door.",
                  event.timestamp, event.credential_fingerprint)
+    correlate_access(event)
 
 
 def evaluate_door(door, timestamp):
@@ -52,7 +56,7 @@ def evaluate_door(door, timestamp):
         threshold = timedelta(seconds=current_app.config["HELD_OPEN_SECONDS"])
         if timestamp - door.last_updated <= threshold:
             return False
-    return emit(door, *rule, timestamp)
+    return bool(emit(door, *rule, timestamp))
 
 
 def simulate_door(door, status, timestamp):

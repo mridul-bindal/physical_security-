@@ -19,6 +19,9 @@ class DevelopmentConfig:
     CLOCK = staticmethod(lambda: datetime.now(UTC))
     DENIAL_THRESHOLD = 3
     DENIAL_WINDOW_SECONDS = 300
+    INCIDENT_WINDOW_SECONDS = 300
+    YOLO_MODEL_PATH = os.getenv("DATAGUARD_YOLO_MODEL", "instance/yolov8n.pt")
+    EVIDENCE_DIRECTORY = os.getenv("DATAGUARD_EVIDENCE_DIRECTORY")
     HELD_OPEN_SECONDS = 30
     ALARM_POLL_SECONDS = 1
     MAX_CONTENT_LENGTH = 32768

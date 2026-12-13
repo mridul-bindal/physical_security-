@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowRight, Bell, DoorClosed, FileClock, LayoutDashboard, LogOut,
-  Radio, ScanLine, ShieldCheck, ShieldX,
+  Activity, ArrowRight, Bell, Camera, DoorClosed, FileClock, LayoutDashboard, LogOut,
+  Radio, ScanLine, ShieldAlert, ShieldCheck, ShieldX,
 } from 'lucide-react'
 import { request, signIn } from './api'
 import { canAudit, canOperate, displayTime, human } from './domain'
@@ -9,12 +9,16 @@ import { Facility } from './Facility'
 import { AlarmList, EventsTable, Records } from './Records'
 import { Simulator } from './Simulator'
 import { useOperations } from './useOperations'
+import { Incidents } from './Incidents'
+import { Surveillance } from './Surveillance'
 
 const views = {
   overview: ['Operations overview', 'Facility access, door status, and active alarms', LayoutDashboard],
   events: ['Access events', 'Review credential decisions across the facility', Activity],
   alarms: ['Alarm center', 'Review and acknowledge facility alarms', Bell],
+  incidents: ['Incidents', 'Investigate correlated security activity', ShieldAlert],
   simulator: ['Access simulator', 'Test facility access rules and door states', ScanLine],
+  surveillance: ['Surveillance', 'Monitor and simulate person crossings', Camera],
   audit: ['Audit log', 'Review operator actions recorded by DataGuard', FileClock],
 }
 
@@ -49,7 +53,7 @@ function Login({ onLogin }) {
   </section></main>
 }
 
-const metricIcon = [Activity, ShieldX, Bell, DoorClosed]
+const metricIcon = [Activity, ShieldX, Bell, DoorClosed, ShieldAlert]
 function Metrics({ summary }) {
   const doors = Object.values(summary.doors).reduce((sum, count) => sum + count, 0)
   const metrics = [
@@ -57,6 +61,7 @@ function Metrics({ summary }) {
     ['Access denials', summary.events_24h.denied, 'Last 24 hours', 'warning'],
     ['Active alarms', summary.active_alarms, 'Awaiting acknowledgment', 'critical'],
     ['Doors online', `${doors - (summary.doors.OFFLINE || 0)} / ${doors}`, 'Live inventory', 'normal'],
+    ['Active incidents', ['OPEN', 'ACKNOWLEDGED', 'INVESTIGATING'].reduce((total, status) => total + (summary.incident_counts[status] || 0), 0), 'Open investigations', 'blue'],
   ]
   return <section className="metrics" aria-label="Facility metrics">{metrics.map(([label, value, caption, tone], index) => {
     const Icon = metricIcon[index]
@@ -74,7 +79,7 @@ function Dashboard({ auth, onExpired }) {
   const { data, revision, transport, error, reload } = useOperations(onExpired)
   const manage = canOperate(auth.operator.role)
   const permitted = Object.keys(views).filter(key =>
-    (key !== 'simulator' || manage) && (key !== 'audit' || canAudit(auth.operator.role)))
+    (!['simulator', 'surveillance'].includes(key) || manage) && (key !== 'audit' || canAudit(auth.operator.role)))
   const current = permitted.includes(route) ? route : 'overview'
   const [title, description] = views[current]
 
@@ -86,9 +91,9 @@ function Dashboard({ auth, onExpired }) {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
-  async function run(path, body) {
+  async function run(path, body, method = 'POST') {
     try {
-      const result = await request(path, { method: 'POST', body, token: auth.csrf_token })
+      const result = await request(path, { method, body, token: auth.csrf_token })
       if (path !== '/auth/logout') reload()
       return result
     } catch (failure) {
@@ -166,6 +171,8 @@ function Dashboard({ auth, onExpired }) {
         </section>
       </>}
       {data && current === 'simulator' && <Simulator key={initialDoor ?? 'default'} doors={data.doors} initialDoor={initialDoor} run={run} />}
+      {data && current === 'incidents' && <Incidents data={data} revision={revision} run={run} canControl={manage} onExpired={onExpired} />}
+      {data && current === 'surveillance' && <Surveillance doors={data.doors} run={run} onExpired={onExpired} />}
       {data && ['events', 'alarms', 'audit'].includes(current) && <Records key={current} view={current} data={data} revision={revision} onExpired={onExpired} onAcknowledge={manage ? acknowledge : null} pending={acknowledging} />}
     </main>
   </div>

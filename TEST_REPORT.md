@@ -79,3 +79,36 @@ PASS mobile viewport fits the operations dashboard
 The browser test blocked Socket.IO for one auditor session and verified the fallback still received the alarm. The standard live sessions received the same committed changes through Socket.IO. The held-open check used the running server's background evaluator with the default threshold.
 
 The default `start.ps1` launcher also returned the Vite page, its JSX entry module, and the Flask health check through the frontend proxy.
+
+## Phase 3 — Surveillance, evidence, and investigation
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q backend\tests
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+```
+
+```text
+54 passed in 51.86s
+```
+
+The Python run included 29 existing backend checks and 25 new Phase 3 acceptance scenarios. All three existing Node tests passed. The production build completed in 3.36 seconds. A read-only backup of the Phase 2 demo database verified unchanged schemas and rows for all nine original tables and the addition of three new tables.
+
+The available project brief and attachments did not contain the referenced original 25-test list. The implemented scenarios in `backend/tests/test_phase3.py` cover the supplied requirements.
+
+| Scenarios | Coverage |
+| --- | --- |
+| 01–09 | Alarm-to-incident creation, threshold, idempotence, association, zone isolation, ordering, severity, nonqualifying warnings, time-window isolation |
+| 10–17 | Filters, lifecycle, invalid transitions, required resolution fields, assignment, role enforcement, audits, live counts |
+| 18–21 | Evidence snapshot and SHA-256, tampering, authenticated download, traversal rejection |
+| 22–25 | Distinct crossings against grants, permitted crossings, restricted occupancy, camera unavailability with working access control |
+
+### Chromium workflows
+
+The Phase 3 browser suite ran against the production preview with isolated SQLite and evidence storage. It verified that an officer's revoked-credential attempt appeared live in a separate auditor session, that the timeline contained the denial and alarm, and that altered evidence was reported as modified. It exercised assignment, notes, the full incident lifecycle, unavailable-model handling, and deterministic occupancy.
+
+The Phase 2 Chromium regression also passed against the Phase 3 production preview, including multi-session live updates, polling fallback, alarm acknowledgment, held-open evaluation, and logout.
+
+### Physical webcam verification
+
+**BLOCKED.** Windows detected the HP HD Camera. The 128.6 MB CPU PyTorch wheel stalled and the install was stopped. Real webcam frames, YOLO confidence and latency, and real surveillance evidence capture remain unverified. The simulated workflow exercised the crossing and occupancy rules with explicitly synthetic detections.
