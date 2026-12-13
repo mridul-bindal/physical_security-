@@ -18,6 +18,8 @@ def emit(door, alarm_type, severity, description, timestamp, subject=""):
             alarm_type=alarm_type, severity=severity, door_id=door.id, zone_id=door.zone_id,
             description=description, status="ACTIVE", created_at=timestamp, active_key=key,
         ))
+        return True
+    return False
 
 
 def evaluate_access(event, door, credential):
@@ -45,12 +47,12 @@ def evaluate_access(event, door, credential):
 def evaluate_door(door, timestamp):
     rule = DOOR_ALARMS.get(door.status)
     if rule is None:
-        return
+        return False
     if door.status == "OPEN":
         threshold = timedelta(seconds=current_app.config["HELD_OPEN_SECONDS"])
         if timestamp - door.last_updated <= threshold:
-            return
-    emit(door, *rule, timestamp)
+            return False
+    return emit(door, *rule, timestamp)
 
 
 def simulate_door(door, status, timestamp):
@@ -70,5 +72,8 @@ def simulate_door(door, status, timestamp):
 
 def evaluate_open_doors(timestamp):
     cutoff = timestamp - timedelta(seconds=current_app.config["HELD_OPEN_SECONDS"])
+    changed = False
     for door in Door.query.filter_by(status="OPEN").filter(Door.last_updated < cutoff):
-        evaluate_door(door, timestamp)
+        if evaluate_door(door, timestamp):
+            changed = True
+    return changed

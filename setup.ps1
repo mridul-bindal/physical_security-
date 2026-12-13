@@ -11,3 +11,5 @@ $venvPython = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
 & $venvPython -m flask --app backend.app:create_app seed
 if ($LASTEXITCODE -ne 0) { throw "Demo seed failed." }
+& npm.cmd --prefix frontend ci
+if ($LASTEXITCODE -ne 0) { throw "Frontend dependency installation failed." }

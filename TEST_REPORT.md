@@ -39,3 +39,43 @@ The first live check exposed different SQLite paths for CLI seeding and module s
 | Git | 2.56.1.windows.1 |
 
 `pip check` reported no broken requirements.
+
+## Phase 2 — Security operations dashboard
+
+### Python regression and integration
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q backend\tests
+```
+
+```text
+.............................                                            [100%]
+29 passed in 21.53s
+```
+
+This run included all 27 Phase 1 checks. The two Phase 2 checks cover server-side totals and time windows, zone activity, authenticated Socket.IO delivery after commits, auditor write restrictions, and socket disconnection on logout.
+
+### Frontend unit tests and production build
+
+```powershell
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+```
+
+Node reported `3 passed, 0 failed` for role visibility, floor-plan state precedence, and filter encoding. Vite built `frontend/dist` successfully in 3.31 seconds. The JS bundle was 81.43 kB gzipped and the CSS was 3.12 kB gzipped.
+
+### Live browser acceptance
+
+Ran `npm.cmd --prefix frontend run test:e2e` against `start.ps1 -Preview` with an isolated, seeded SQLite database, local Chrome, and separate operator sessions.
+
+```text
+PASS authentication, live connections and auditor authorization
+PASS permission engine, cross-session events, totals, alarms, zone state and polling fallback
+PASS background held-open alarm and live clearance on door closure
+PASS authorized access, forced-open simulation, acknowledgment, records, session restore and logout
+PASS mobile viewport fits the operations dashboard
+```
+
+The browser test blocked Socket.IO for one auditor session and verified the fallback still received the alarm. The standard live sessions received the same committed changes through Socket.IO. The held-open check used the running server's background evaluator with the default threshold.
+
+The default `start.ps1` launcher also returned the Vite page, its JSX entry module, and the Flask health check through the frontend proxy.

@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from .config import DevelopmentConfig, TestingConfig
+from .live import publish_update, socketio
 from .models import db
 from .routes import api
 from .seed import seed_command
@@ -27,8 +28,10 @@ def alarm_loop(app, stop):
         try:
             with app.app_context():
                 db.session.execute(text("BEGIN IMMEDIATE"))
-                evaluate_open_doors(now_utc())
+                changed = evaluate_open_doors(now_utc())
                 db.session.commit()
+                if changed:
+                    publish_update()
         except Exception:
             app.logger.exception("Door alarm evaluation failed")
 
@@ -47,6 +50,7 @@ def create_app(config=None):
          supports_credentials=True, allow_headers=["Content-Type", "X-CSRF-Token"])
     app.register_blueprint(api)
     app.cli.add_command(seed_command)
+    socketio.init_app(app, cors_allowed_origins=[app.config["FRONTEND_ORIGIN"]])
 
     @app.errorhandler(HTTPException)
     def http_error(error):
@@ -71,7 +75,8 @@ def main():
     if app.config["ALARM_POLL_SECONDS"] > 0:
         worker.start()
     try:
-        app.run(host="127.0.0.1", port=5000, use_reloader=False)
+        socketio.run(app, host="127.0.0.1", port=5000, use_reloader=False,
+                     allow_unsafe_werkzeug=True)
     finally:
         stop.set()
         if worker.is_alive():

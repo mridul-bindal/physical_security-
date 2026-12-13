@@ -1,11 +1,17 @@
 import os
 import secrets
 from datetime import UTC, datetime
+from pathlib import Path
+
+
+def database_uri():
+    path = os.getenv("DATAGUARD_DATABASE_PATH")
+    return "sqlite:///" + (Path(path).resolve().as_posix() if path else "dataguard.sqlite")
 
 
 class DevelopmentConfig:
     SECRET_KEY = os.getenv("DATAGUARD_SECRET_KEY") or secrets.token_hex(32)
-    SQLALCHEMY_DATABASE_URI = "sqlite:///dataguard.sqlite"
+    SQLALCHEMY_DATABASE_URI = database_uri()
     FRONTEND_ORIGIN = "http://localhost:5173"
     FACILITY_TIMEZONE = os.getenv("DATAGUARD_TIMEZONE", "Asia/Kolkata")
     SESSION_COOKIE_HTTPONLY = True

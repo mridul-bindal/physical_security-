@@ -308,3 +308,47 @@ def test_admin_management_and_event_pagination(environment, operator):
         attempt(operator, code)
     page = client.get("/api/access/events?decision=DENIED&per_page=1&page=2").json
     assert page["total"] == 2 and len(page["items"]) == 1 and page["items"][0]["id"] == 1
+
+
+def test_phase2_dashboard_counts_and_zone_state(environment, operator):
+    app, clock, _ = environment
+    route = "/api/dashboard/overview"
+    assert app.test_client().get(route).status_code == 401
+    assert attempt(operator)["decision"] == "GRANTED"
+    for _ in range(3):
+        attempt(operator, "UNKNOWN")
+    result = operator[0].get(route).json
+    assert result["events_24h"] == {"granted": 1, "denied": 3}
+    assert result["doors"] == {"CLOSED": 2}
+    assert result["active_alarms"] == 1
+    assert result["zone_activity"]["1"] == {
+        "recent_denials": 3, "active_alarms": 1, "critical_alarms": 0,
+    }
+    assert "2" not in result["zone_activity"]
+    clock.advance(result["recent_denial_seconds"] + 1)
+    refreshed = operator[0].get(route).json
+    assert refreshed["zone_activity"]["1"]["recent_denials"] == 0
+    assert refreshed["events_24h"]["denied"] == 3
+    clock.advance(86400)
+    assert operator[0].get(route).json["events_24h"] == {"granted": 0, "denied": 0}
+
+
+def test_phase2_live_updates_require_session_and_follow_commit(environment, operator):
+    from backend.live import socketio
+
+    app = environment[0]
+    assert not socketio.test_client(app).is_connected()
+    auditor = app.test_client()
+    token = signin(auditor, "AUDITOR").json["csrf_token"]
+    receiver = socketio.test_client(app, flask_test_client=auditor)
+    assert receiver.is_connected()
+    event = attempt(operator, "REVOKED")
+    assert [entry["name"] for entry in receiver.get_received()] == ["operations:updated"]
+    assert auditor.get("/api/access/events").json["items"][0]["id"] == event["id"]
+    assert auditor.get("/api/alarms").json["items"][0]["alarm_type"] == "REVOKED_CREDENTIAL"
+    assert auditor.post("/api/access/simulate", headers={"X-CSRF-Token": token}, json={
+        "credential_code": "VALID", "door_id": 1,
+    }).status_code == 403
+    assert receiver.get_received() == []
+    assert auditor.post("/api/auth/logout", headers={"X-CSRF-Token": token}).status_code == 204
+    assert not receiver.is_connected()

@@ -7,6 +7,8 @@ from flask import Blueprint, abort, g, request, session
 from sqlalchemy import inspect, text
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .dashboard import overview
+from .live import disconnect_session, publish_update
 from .models import (
     AccessEvent, AccessPermission, Alarm, AuditLog, Credential, Door, Employee,
     Operator, SecurityZone, db,
@@ -178,6 +180,7 @@ def login():
         abort(401, "Invalid username or password")
     session.clear()
     session["operator_id"] = operator.id
+    session["socket_session"] = secrets.token_urlsafe(24)
     g.operator = operator
     audit("LOGIN", operator)
     db.session.commit()
@@ -196,6 +199,7 @@ def str_password(value):
 def logout():
     audit("LOGOUT", g.operator)
     db.session.commit()
+    disconnect_session(session.get("socket_session"))
     session.clear()
     return "", 204
 
@@ -204,6 +208,12 @@ def logout():
 @protected()
 def me():
     return {"operator": serialize(g.operator), "csrf_token": csrf()}
+
+
+@api.get("/dashboard/overview")
+@protected()
+def dashboard_overview():
+    return overview()
 
 
 EMPLOYEE_FIELDS = {
@@ -243,6 +253,7 @@ def save_record(model, schema, record_id=None):
     db.session.flush()
     audit("UPDATE" if record_id is not None else "CREATE", record, {"fields": sorted(data)})
     db.session.commit()
+    publish_update()
     return serialize(record), 200 if record_id is not None else 201
 
 
@@ -281,6 +292,7 @@ def access_simulation():
         abort(404, "Door does not exist")
     audit("SIMULATE_ACCESS", event)
     db.session.commit()
+    publish_update()
     return serialize(event)
 
 
@@ -294,6 +306,7 @@ def door_simulation(record_id):
     simulate_door(door, data["status"], now_utc())
     audit("SIMULATE_DOOR", door, data)
     db.session.commit()
+    publish_update()
     return serialize(door)
 
 
@@ -362,6 +375,7 @@ def acknowledge(record_id):
             alarm.active_key = None
         audit("ACKNOWLEDGE", alarm)
     db.session.commit()
+    publish_update()
     return serialize(alarm)
 
 
