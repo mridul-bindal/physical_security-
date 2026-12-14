@@ -38,4 +38,4 @@ Administrators and security officers can investigate cases, collect evidence, an
 
 Startup creates missing tables and retains existing tables. The Phase 4 verification opened a populated Phase 3 snapshot and compared all original schemas and rows plus the saved evidence file. Back up the SQLite database and private evidence together before moving a real installation. The local prototype uses SQLite and a single Flask process.
 
-The software simulator and deterministic surveillance exercise the operational logic. Real webcam inference is optional and remains unverified. Hardware integration would connect authenticated reader and sensor adapters to the existing event pipeline and add per-device telemetry and health history.
+The software simulator and deterministic surveillance exercise the operational logic. The final review verified optional CPU YOLOv8n inference, restricted-zone occupancy, and JPEG evidence capture on the HP webcam. Live multi-person tailgating remains unverified. Future hardware integration would connect authenticated reader and sensor adapters to the event pipeline and add per-device telemetry and health history.

@@ -5,7 +5,7 @@ DataGuard is an independent educational prototype for demonstrating operational 
 | Capability | Demonstrated in DataGuard | Status |
 | --- | --- | --- |
 | Physical access control | Role-aware operator access, credential and schedule checks, zone permissions, denied-event history and alarm generation | Decision logic implemented, physical readers and doors simulated |
-| Video surveillance | Camera-to-zone context, deterministic crossings and occupancy, protected evidence, optional CPU inference pipeline | Deterministic simulation verified, real webcam and YOLO evidence unverified |
+| Video surveillance | Camera-to-zone context, person detection, deterministic crossing and occupancy scenarios, protected evidence | Live CPU YOLOv8n detection, occupancy and JPEG evidence verified on one HP webcam. Live tailgating remains unverified. |
 | Incident investigation | Correlated alarms and access events, chronological timeline, assignments, notes, evidence hashing and integrity validation | Implemented and browser verified |
 | Facility security gap identification | Zone inspections, eight illustrative categories, likelihood/impact scoring, action owners and due dates | Implemented and browser verified |
 | Operational reporting | Incident PDFs and facility-local daily totals with duration calculations and explicit missing measurements | Implemented and parsed in acceptance tests |

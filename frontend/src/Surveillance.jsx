@@ -71,7 +71,10 @@ export function Surveillance({ doors, run, onExpired }) {
         <button className="button" disabled={pending || !active} onClick={() => submit('stop')}>Stop webcam</button>
       </div>}
       {error && <p className="notice" role="alert">{error}</p>}
-      {mode === 'WEBCAM' && state && <p role="status"><strong>{human(state.status)}</strong>{state.message ? ` · ${state.message}` : ''}</p>}
+      {mode === 'WEBCAM' && state && <p role="status">
+        {state.status === 'MONITORING' && data.frame_jpeg && <><span className="tag normal">LIVE</span>{' '}</>}
+        <strong>{human(state.status)}</strong>{state.message ? ` · ${state.message}` : ''}
+      </p>}
       {mode === 'SIMULATED' && <p className="muted">Simulated detections use synthetic positions. Grant access at the same door immediately before running the crossings scenario.</p>}
       {(mode === 'SIMULATED' || frame) && <div className="camera-frame">
         {mode === 'WEBCAM' && frame && <img src={frame} alt="Live view of the monitored door" />}

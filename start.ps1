@@ -1,8 +1,11 @@
-param([switch]$BackendOnly, [switch]$Preview)
+param([switch]$BackendOnly, [switch]$Preview, [string]$Python)
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
-$python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
-if (-not (Test-Path -LiteralPath $python)) { throw "Run .\setup.ps1 first." }
+if (-not $Python) { $Python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe" }
+if (-not (Test-Path -LiteralPath $Python -PathType Leaf)) {
+    throw "Python executable not found. Run .\setup.ps1 or pass an installed -Python executable path."
+}
+$Python = (Resolve-Path -LiteralPath $Python).Path
 
 $frontend = $null
 try {
