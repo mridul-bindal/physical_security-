@@ -53,6 +53,7 @@ try {
   await badge.fill('CARD-001')
   await officer.getByRole('button', { name: 'Run access check' }).click()
   await officer.getByRole('status').filter({ hasText: 'Granted · Access granted' }).waitFor()
+  await capture(officer, 'access-simulator.png')
 
   await badge.fill('DELIVERY-UNKNOWN-' + Date.now())
   for (let count = 1; count <= 3; count++) {
@@ -64,6 +65,11 @@ try {
   await admin.getByRole('article', { name: 'Active incidents' }).getByText('1', { exact: true }).waitFor()
   await admin.locator('[data-zone="REC"][data-state="warning"]').waitFor()
   await capture(admin, 'operations-dashboard.png')
+  if (screenshots) {
+    await admin.getByRole('link', { name: 'Alarm center' }).click()
+    await admin.getByText('Repeated access denial', { exact: true }).waitFor()
+    await capture(admin, 'alarm-center.png')
+  }
   console.log('PASS officer login, interactive floor plan, grant, three denials, live alarm and incident')
 
   await officer.getByRole('link', { name: 'Incidents', exact: true }).click()
@@ -122,12 +128,21 @@ try {
   await admin.getByLabel('Resolution notes').fill('Strike plate secured and latch tested.')
   await admin.getByRole('button', { name: 'Move to resolved' }).click()
   await admin.getByText('Resolution: Strike plate secured and latch tested.').waitFor()
+  await capture(admin, 'maintenance-ticket.png')
   console.log('PASS inspection risk score, ticket association and maintenance lifecycle')
 
   await admin.getByRole('link', { name: 'Reports' }).click()
   await admin.getByLabel('Report date').waitFor()
   await downloadPdf(admin, 'Download Daily Operations Report', 'DG-DAY-')
   await capture(admin, 'daily-reports.png')
+  if (screenshots) {
+    await officer.getByRole('link', { name: 'Surveillance' }).click()
+    await officer.getByLabel('Monitored door').selectOption({ label: 'HALL-A-01 · Server Hall A entrance' })
+    await officer.getByLabel('Scenario').selectOption('OCCUPANCY')
+    await officer.getByRole('button', { name: 'Run surveillance simulation' }).click()
+    await officer.getByText('New alarms: 1').waitFor()
+    await capture(officer, 'surveillance-simulation.png')
+  }
   console.log('PASS facility-local daily PDF download')
   assert.deepEqual(errors, [])
 } finally {

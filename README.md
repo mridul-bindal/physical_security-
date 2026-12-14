@@ -24,7 +24,7 @@ The stack includes React, Vite, Flask, SQLAlchemy, SQLite, Flask-SocketIO, Repor
 - Open **Inspections** to score a zone finding. Likelihood and impact range from 1 to 5. Their product is low for 1–4, moderate for 5–9, high for 10–14, and critical for 15–25. The inspection criteria are illustrative.
 - Open **Maintenance** to link a vendor ticket to a camera location, door sensor, physical barrier zone, or finding. Move it through Open, Assigned, In Progress, and Resolved. Resolution requires notes. The workflow tracks vendor coordination internally.
 
-## Screenshots
+## Screenshot Of the Dashboard
 
 ![Operations dashboard and facility floor plan](docs/screenshots/operations-dashboard.png)
 
